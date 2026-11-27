@@ -1,6 +1,7 @@
 name: Prices
 
-# Re-check due games and save price changes.
+# Re-check due games and save price changes. GitHub often starts scheduled runs hours late
+# or skips them, so each run checks many games rather than relying on 8 runs a day.
 on:
   schedule:
     - cron: "23 */3 * * *"   # every 3 hours, off the top of the hour
@@ -8,7 +9,7 @@ on:
     inputs:
       limit:
         description: "Max games to check"
-        default: "5000"
+        default: "30000"
 
 # Never run two collection jobs against the database at once.
 concurrency:
@@ -18,8 +19,8 @@ concurrency:
 jobs:
   prices:
     runs-on: ubuntu-latest
-    # The job itself stops starting requests after 10 minutes; this is the hard cap.
-    timeout-minutes: 15
+    # The job itself stops starting requests after 15 minutes; this is the hard cap.
+    timeout-minutes: 20
     env:
       STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
       ITAD_API_KEY: ${{ secrets.ITAD_API_KEY }}
@@ -47,5 +48,5 @@ jobs:
 
       - name: Check prices
         env:
-          LIMIT: ${{ inputs.limit || '5000' }}
-        run: python -m collector.jobs.prices --limit "$LIMIT" --details-limit 150 --max-minutes 10
+          LIMIT: ${{ inputs.limit || '30000' }}
+        run: python -m collector.jobs.prices --limit "$LIMIT" --details-limit 150 --max-minutes 15

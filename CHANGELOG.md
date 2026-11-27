@@ -24,3 +24,4 @@
 - Added `itad.yml`, a daily (and manual) workflow that backfills ITAD history for up to 300 games per run.
 - ITAD client waits out HTTP 429 (Retry-After, or 30/60/120 s) and retries instead of ending the run at the first rate limit; the ITAD job stops only if ITAD keeps refusing.
 - Prices job sends about 3 SQL statements per batch of 100 games instead of 435 (sessions no longer expire loaded rows on commit, and new price rows are inserted in one statement per batch), so runs against Neon are no longer limited by database round trips.
+- Prices workflow checks up to 30,000 games per run (was 5,000), stops starting requests after 15 minutes (was 10), and has a 20-minute hard cap (was 15).
