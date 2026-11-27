@@ -1,6 +1,8 @@
 name: ITAD history
 
-# Backfill Steam-store price history from IsThereAnyDeal, popular games first.
+# Backfill Steam-store price history from IsThereAnyDeal, popular games first, for hot games
+# and games with at least 500 reviews. ITAD allows about 100 requests every few minutes,
+# so a 40-minute run covers roughly 500 games.
 # Each game is looked up once, so runs get cheaper as the backlog shrinks.
 on:
   schedule:
@@ -9,7 +11,7 @@ on:
     inputs:
       limit:
         description: "Max games to look up"
-        default: "300"
+        default: "1000"
 
 # Never run two collection jobs against the database at once.
 concurrency:
@@ -19,8 +21,8 @@ concurrency:
 jobs:
   itad:
     runs-on: ubuntu-latest
-    # The job itself stops starting lookups after 12 minutes; this is the hard cap.
-    timeout-minutes: 18
+    # The job itself stops starting lookups after 40 minutes; this is the hard cap.
+    timeout-minutes: 45
     env:
       STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
       ITAD_API_KEY: ${{ secrets.ITAD_API_KEY }}
@@ -50,5 +52,5 @@ jobs:
 
       - name: Backfill ITAD history
         env:
-          LIMIT: ${{ inputs.limit || '300' }}
-        run: python -m collector.jobs.itad --limit "$LIMIT" --max-minutes 12
+          LIMIT: ${{ inputs.limit || '1000' }}
+        run: python -m collector.jobs.itad --limit "$LIMIT" --max-minutes 40
