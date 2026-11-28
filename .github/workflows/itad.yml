@@ -21,8 +21,9 @@ concurrency:
 jobs:
   itad:
     runs-on: ubuntu-latest
-    # The job itself stops starting lookups after 40 minutes; this is the hard cap.
-    timeout-minutes: 45
+    # The job stops starting lookups after 40 minutes, but a lookup already waiting out a
+    # rate limit (up to ~3.5 min per retry) can run past that; this is the hard cap.
+    timeout-minutes: 55
     env:
       STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
       ITAD_API_KEY: ${{ secrets.ITAD_API_KEY }}
