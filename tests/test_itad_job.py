@@ -55,7 +55,13 @@ def checked(db):
 
 def test_pending_games_hot_then_most_reviewed(db):
     with db() as session:
-        assert [s.app_id for s in itad_job.pending_games(session, limit=10)] == [30, 20, 10, 40]
+        assert [s.app_id for s in itad_job.pending_games(session, limit=10, min_reviews=0)] == [30, 20, 10, 40]
+
+
+def test_pending_games_skips_games_under_the_review_cutoff(db):
+    # 30 is hot (always kept); 10 has 50 reviews and 40's count is unknown.
+    with db() as session:
+        assert [s.app_id for s in itad_job.pending_games(session, limit=10)] == [30, 20]
 
 
 def test_backfill_stores_steam_history_and_marks_games(db, itad_http):
@@ -75,7 +81,7 @@ def test_backfill_stores_steam_history_and_marks_games(db, itad_http):
 
     # Games already looked up (found or not) are not looked up again.
     queue += [FakeResponse(200, {"found": False})] * 2
-    itad_job.run(limit=10, session_factory=db)
+    itad_job.run(limit=10, min_reviews=0, session_factory=db)
     assert [p["appid"] for _, p in calls if "appid" in p] == [30, 20, 10, 40]
 
 

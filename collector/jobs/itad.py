@@ -6,18 +6,22 @@ Usage
 -----
   python -m collector.jobs.itad                   # up to 300 games never looked up on ITAD
   python -m collector.jobs.itad --limit 100 --max-minutes 10
+  python -m collector.jobs.itad --min-reviews 0   # include games with few or unknown reviews
   python -m collector.jobs.itad --full-history    # wipe ITAD rows and look every game up again
 
 Each game is looked up once (poll_state.itad_checked_at), hot and most-reviewed games
-first. Games ITAD doesn't know are marked too, so they aren't retried every run; games
-whose request failed are left for the next run.
+first. Only hot games and games with at least --min-reviews Steam reviews are looked up,
+which keeps history to the games worth predicting and the database small; games whose
+review count isn't known yet wait until the prices job fills in their details. Games ITAD
+doesn't know are marked too, so they aren't retried every run; games whose request failed
+are left for the next run.
 """
 import argparse
 import logging
 import time
 from datetime import timezone
 
-from sqlalchemy import case, select, update
+from sqlalchemy import case, or_, select, update
 
 from collector.db.models import Game, ITADGame, PollState, PriceChange, utcnow
 from collector.jobs.common import RunSummary, check_db, setup_logging
@@ -26,6 +30,9 @@ from collector.sources.itad import ITADError, get_price_history, lookup_game
 
 # Stop a run after this many failures in a row: ITAD is probably down.
 MAX_CONSECUTIVE_FAILURES = 5
+
+# Back-fill only games with at least this many Steam reviews (hot games always qualify).
+MIN_REVIEWS = 500
 
 logger = logging.getLogger(__name__)
 
@@ -69,13 +76,17 @@ def fetch_itad_history(session, app_id: int) -> int:
     return added
 
 
-def pending_games(session, limit: int) -> list[PollState]:
+def pending_games(session, limit: int, min_reviews: int = MIN_REVIEWS) -> list[PollState]:
     """Games never looked up on ITAD: hot first, then the most-reviewed."""
     query = (
         select(PollState)
         .join(Game, Game.app_id == PollState.app_id)
         .where(Game.type == "game", PollState.itad_checked_at.is_(None))
-        .order_by(
+    )
+    if min_reviews > 0:
+        query = query.where(or_(PollState.tier == "hot", Game.total_reviews >= min_reviews))
+    query = (
+        query.order_by(
             case((PollState.tier == "hot", 0), else_=1),
             Game.total_reviews.desc().nulls_last(),
             PollState.app_id,
@@ -86,7 +97,7 @@ def pending_games(session, limit: int) -> list[PollState]:
 
 
 def run(limit: int = 300, full_history: bool = False, max_seconds: float | None = None,
-        session_factory=Session) -> RunSummary:
+        min_reviews: int = MIN_REVIEWS, session_factory=Session) -> RunSummary:
     """
     Look up ITAD history for games that haven't been looked up yet.
 
@@ -102,7 +113,7 @@ def run(limit: int = 300, full_history: bool = False, max_seconds: float | None 
             session.execute(update(PollState).values(itad_checked_at=None))
             session.commit()
 
-        pending = pending_games(session, limit)
+        pending = pending_games(session, limit, min_reviews)
         logger.info("ITAD back-fill: %d games to look up", len(pending))
         failures_in_a_row = 0
         for i, state in enumerate(pending, start=1):
@@ -142,6 +153,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--limit", type=int, default=300, help="Max games to look up (default: 300)")
     parser.add_argument("--max-minutes", type=float, default=None,
                         help="Stop starting new lookups after this many minutes")
+    parser.add_argument("--min-reviews", type=int, default=MIN_REVIEWS,
+                        help=f"Only games with at least this many reviews, plus hot games "
+                             f"(default: {MIN_REVIEWS}; 0 = all games)")
     parser.add_argument("--full-history", action="store_true",
                         help="Wipe ITAD price_changes rows and look every game up again")
     args = parser.parse_args(argv)
@@ -156,6 +170,7 @@ def main(argv: list[str] | None = None) -> None:
         limit=args.limit,
         full_history=args.full_history,
         max_seconds=args.max_minutes * 60 if args.max_minutes else None,
+        min_reviews=args.min_reviews,
     )
     logger.info(summary.line())
 
