@@ -29,7 +29,7 @@ def spy_pages(monkeypatch):
         return queue.pop(0)
 
     monkeypatch.setattr(steamspy.requests, "get", fake_get)
-    monkeypatch.setattr(steamspy.time, "sleep", lambda s: None)   # retry waits inside the client
+    monkeypatch.setattr(steamspy.time, "sleep", sleeps.append)   # retry waits inside the client
     return queue, calls, sleeps
 
 
@@ -92,3 +92,29 @@ def test_failed_page_is_skipped_and_the_run_continues(db, spy_pages):
     assert summary.failed == 1
     assert summary.extra["pages"] == 1
     assert review_counts(db)[570] == 2278372 + 557732
+
+
+def test_overloaded_reply_is_retried_a_minute_later(db, spy_pages, caplog):
+    queue, _, sleeps = spy_pages
+    queue += [FakeResponse(200, text="Connection failed: Too many connections"), page0()]
+
+    summary = reviews.run(pages=1, session_factory=db, sleep=sleeps.append)
+
+    assert summary.failed == 0
+    assert sleeps == [steamspy.ALL_PAGE_DELAY]   # one-request-a-minute rule, even on retries
+    assert "Too many connections" in caplog.text
+
+
+def test_time_limit_stops_starting_pages(db, spy_pages):
+    queue, calls, sleeps = spy_pages
+    queue += [page0(), page0()]
+    now = [0.0]
+
+    def sleep(seconds):
+        sleeps.append(seconds)
+        now[0] += seconds
+
+    summary = reviews.run(pages=5, max_seconds=90, session_factory=db, sleep=sleep, clock=lambda: now[0])
+
+    assert summary.extra["stopped"] == "time limit"
+    assert summary.extra["pages"] == 2   # pages 0 and 1 start before the 90 s limit; page 2 doesn't

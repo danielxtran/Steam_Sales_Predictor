@@ -10,7 +10,7 @@ _BASE = "https://steamspy.com/api.php"
 _PAGE_DELAY = 1.0  # SteamSpy asks for no more than 4 req/sec
 
 
-def _get(params: dict, retries: int = 3) -> Optional[dict]:
+def _get(params: dict, retries: int = 3, retry_wait: float = 5) -> Optional[dict]:
     for attempt in range(retries):
         try:
             resp = requests.get(_BASE, params=params, timeout=15)
@@ -20,11 +20,15 @@ def _get(params: dict, retries: int = 3) -> Optional[dict]:
                 time.sleep(wait)
                 continue
             resp.raise_for_status()
-            return resp.json()
+            try:
+                return resp.json()
+            except ValueError:
+                # When overloaded, SteamSpy answers 200 with a plain-text message.
+                raise requests.RequestException(f"not JSON: {resp.text[:80]!r}") from None
         except requests.RequestException as exc:
             logger.warning("SteamSpy request failed (attempt %d/%d): %s", attempt + 1, retries, exc)
             if attempt < retries - 1:
-                time.sleep(5)
+                time.sleep(retry_wait)
     return None
 
 
@@ -69,7 +73,7 @@ def get_review_counts(page: int) -> dict[int, int]:
     list: 1,000 games per page, most-owned first. An empty dict means the page is past
     the end of the list. Raises SteamSpyError if the page can't be fetched.
     """
-    data = _get({"request": "all", "page": page})
+    data = _get({"request": "all", "page": page}, retry_wait=ALL_PAGE_DELAY)
     if data is None:
         raise SteamSpyError(f"could not fetch SteamSpy all-games page {page}")
     counts: dict[int, int] = {}

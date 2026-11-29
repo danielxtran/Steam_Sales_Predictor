@@ -48,10 +48,11 @@ def block_network(monkeypatch):
 
 
 class FakeResponse:
-    def __init__(self, status_code=200, body=None, headers=None):
+    def __init__(self, status_code=200, body=None, headers=None, text=""):
         self.status_code = status_code
         self._body = body
         self.headers = headers or {}
+        self.text = text
 
     def json(self):
         if self._body is None:

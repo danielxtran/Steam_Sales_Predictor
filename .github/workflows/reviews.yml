@@ -5,7 +5,7 @@ name: Reviews
 # SteamSpy allows one request a minute, so 15 pages (15,000 games) take about 15 minutes.
 on:
   schedule:
-    - cron: "17 5 * * 1"   # weekly, Mondays at 05:17 UTC
+    - cron: "17 5 * * *"   # daily at 05:17 UTC; SteamSpy often fails, so daily runs fill the gaps
   workflow_dispatch:
     inputs:
       pages:
@@ -20,7 +20,8 @@ concurrency:
 jobs:
   reviews:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The job stops starting pages after 25 minutes; this is the hard cap.
+    timeout-minutes: 35
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:
@@ -47,4 +48,4 @@ jobs:
       - name: Fill review counts
         env:
           PAGES: ${{ inputs.pages || '15' }}
-        run: python -m collector.jobs.reviews --pages "$PAGES"
+        run: python -m collector.jobs.reviews --pages "$PAGES" --max-minutes 25

@@ -39,7 +39,10 @@ def resolve_database_url(url: str | None) -> str:
 
 DATABASE_URL: str = resolve_database_url(os.getenv("DATABASE_URL"))
 
-engine = create_engine(DATABASE_URL, echo=False)
+# Neon's free tier suspends the database after 5 idle minutes and closes open connections.
+# pool_pre_ping checks a pooled connection before reusing it and reconnects if it was closed,
+# so a job that waits a long time between queries doesn't crash on its next one.
+engine = create_engine(DATABASE_URL, echo=False, pool_pre_ping=True)
 # Jobs commit often (every batch) and keep using the rows they loaded. Without
 # expire_on_commit=False, every commit would make the next access re-read each row,
 # one query per row, which is slow over the network to Neon.

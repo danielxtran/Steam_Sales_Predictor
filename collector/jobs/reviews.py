@@ -6,12 +6,14 @@ Usage
 -----
   python -m collector.jobs.reviews              # the 15,000 most-owned games
   python -m collector.jobs.reviews --pages 2
+  python -m collector.jobs.reviews --max-minutes 25   # stop starting new pages after 25 min
 
 The ITAD job backfills only games with enough reviews, and the prices job fetches details
 for the most-reviewed games first, but most games' review counts would otherwise wait
 for their full Steam details, which take months to fill in. SteamSpy's all-games list
 gives positive + negative review counts for 1,000 games per request (one request a
-minute). Games that already have Steam details keep Steam's own count.
+minute). Games that already have Steam details keep Steam's own count. SteamSpy is often
+overloaded, so a failed page is skipped and picked up on the next run.
 """
 import argparse
 import logging
@@ -42,13 +44,18 @@ def apply_review_counts(session, counts: dict[int, int]) -> int:
     return len(rows)
 
 
-def run(pages: int = PAGES, session_factory=Session, sleep=time.sleep) -> RunSummary:
+def run(pages: int = PAGES, max_seconds: float | None = None, session_factory=Session,
+        sleep=time.sleep, clock=time.monotonic) -> RunSummary:
     summary = RunSummary("reviews")
     summary.extra["pages"] = 0
+    deadline = clock() + max_seconds if max_seconds else None
     with session_factory() as session:
         for page in range(pages):
             if page:
                 sleep(ALL_PAGE_DELAY)
+            if deadline and clock() >= deadline:
+                summary.extra["stopped"] = "time limit"
+                break
             try:
                 counts = get_review_counts(page)
             except SteamSpyError as exc:
@@ -71,12 +78,14 @@ def main(argv: list[str] | None = None) -> None:
         prog="python -m collector.jobs.reviews", description="Fill in review counts from SteamSpy")
     parser.add_argument("--pages", type=int, default=PAGES,
                         help=f"Pages of 1,000 games to fetch, most-owned first (default: {PAGES})")
+    parser.add_argument("--max-minutes", type=float, default=None,
+                        help="Stop starting new pages after this many minutes")
     args = parser.parse_args(argv)
 
     setup_logging()
     if not check_db():
         raise SystemExit(1)
-    summary = run(pages=args.pages)
+    summary = run(pages=args.pages, max_seconds=args.max_minutes * 60 if args.max_minutes else None)
     logger.info(summary.line())
     if summary.failed and not summary.extra["pages"]:
         raise SystemExit(1)  # nothing fetched: make the workflow run show as failed
