@@ -16,7 +16,8 @@ Sources:
   details or up to 100 games per call with `filters=price_overview`; the game list from
   `api.steampowered.com/IStoreService/GetAppList` (needs `STEAM_API_KEY`); and
   `store.steampowered.com/api/featuredcategories` (`collector/sources/steam.py`).
-- **SteamSpy** — the `top100in2weeks`, `top100forever`, and `top100owned` lists
+- **SteamSpy** — the `top100in2weeks`, `top100forever`, and `top100owned` lists, and the
+  `all` list (1,000 games per page, most-owned first, one request a minute)
   (`collector/sources/steamspy.py`).
 - **ITAD** — IsThereAnyDeal API, `games/lookup/v1` and `games/history/v2?country=US`
   (`collector/sources/itad.py`).
@@ -28,6 +29,7 @@ Sources:
 | --- | --- | --- | --- |
 | `collector.jobs.catalog` | daily | GetAppList, SteamSpy top lists, featured categories | new `games` (ID and name only) and `poll_state` rows; `poll_state.tier` |
 | `collector.jobs.prices` | every 3 hours | due `poll_state` rows; appdetails | `price_changes` (steam, only on change), `poll_state`, and for new/stale games `games` + `game_genres` |
+| `collector.jobs.reviews` | weekly, 15 pages | SteamSpy `all` list | `games.total_reviews` for games without Steam details |
 | `collector.jobs.itad` | daily, up to 1000 games in 40 min | games with no `poll_state.itad_checked_at` that are hot or have at least 500 reviews, hot then most-reviewed; ITAD lookup and history | `itad_games`, `price_changes` (itad), `poll_state.itad_checked_at` |
 
 ## games
@@ -44,7 +46,7 @@ details are more than 30 days old.
 | `publisher` | text, nullable | First entry of Steam `publishers`. |
 | `release_date` | date, nullable | Steam `release_date.date` parsed from text like `"Oct 21, 2020"`. NULL when Steam gives no exact day (`"Q1 2027"`, `"August 2026"`, `"Coming soon"`, empty). |
 | `metacritic_score` | integer, nullable | Steam `metacritic.score`. |
-| `total_reviews` | integer, nullable | Steam `recommendations.total`. |
+| `total_reviews` | integer, nullable | Steam `recommendations.total` once the game has details; before that, SteamSpy `positive + negative` from the reviews job (close to Steam's count, but not identical). NULL if neither has it. |
 | `is_free` | boolean | Steam `is_free`. |
 | `type` | text | Steam app `type`. `"game"` for everything the catalog adds; if a details fetch shows something else (e.g. `"dlc"`), the type is saved and the prices job stops checking it. |
 | `created_at` | UTC timestamp | When we first stored the game. Migrated rows use their first old price snapshot time. |

@@ -10,8 +10,8 @@ Usage
 
 Due games come from poll_state (next_check_at <= now), hot tier first. Prices are fetched
 in batches of up to 100 per appdetails call. Games that are new or whose details are over
-30 days old get one full appdetails call instead (up to --details-limit per run), which
-also refreshes title, genres, and so on.
+30 days old get one full appdetails call instead (up to --details-limit per run, hot and
+most-reviewed first), which also refreshes title, genres, and so on.
 """
 import argparse
 import logging
@@ -98,7 +98,11 @@ def run(limit: int = 500, details_limit: int = 50, max_seconds: float | None = N
     with session_factory() as session:
         now = utcnow()
         due = due_games(session, now, limit)
-        detail_jobs = [(s, g) for s, g in due if needs_details(g, now)][:details_limit]
+        # Details for hot games first, then the most-reviewed (review counts from SteamSpy).
+        detail_jobs = sorted(
+            ((s, g) for s, g in due if needs_details(g, now)),
+            key=lambda job: (job[0].tier != "hot", job[1].total_reviews is None, -(job[1].total_reviews or 0)),
+        )[:details_limit]
         detail_ids = {g.app_id for _, g in detail_jobs}
         price_jobs = [(s, g) for s, g in due if g.app_id not in detail_ids]
         logger.info("%d games due: %d need details, %d price-only", len(due), len(detail_jobs), len(price_jobs))

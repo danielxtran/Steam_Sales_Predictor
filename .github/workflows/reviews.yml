@@ -1,0 +1,50 @@
+name: Reviews
+
+# Fill in review counts from SteamSpy for games without Steam details, so the ITAD
+# backfill and the prices job's details queue can pick the most-reviewed games.
+# SteamSpy allows one request a minute, so 15 pages (15,000 games) take about 15 minutes.
+on:
+  schedule:
+    - cron: "17 5 * * 1"   # weekly, Mondays at 05:17 UTC
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "Pages of 1,000 games to fetch, most-owned first"
+        default: "15"
+
+# Never run two collection jobs against the database at once.
+concurrency:
+  group: collector
+  cancel-in-progress: false
+
+jobs:
+  reviews:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Check secrets
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::The DATABASE_URL repository secret is not set"
+            exit 1
+          fi
+
+      - name: Install
+        run: pip install .
+
+      - name: Migrate database
+        run: alembic upgrade head
+
+      - name: Fill review counts
+        env:
+          PAGES: ${{ inputs.pages || '15' }}
+        run: python -m collector.jobs.reviews --pages "$PAGES"

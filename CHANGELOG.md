@@ -26,3 +26,4 @@
 - Prices job sends about 3 SQL statements per batch of 100 games instead of 435 (sessions no longer expire loaded rows on commit, and new price rows are inserted in one statement per batch), so runs against Neon are no longer limited by database round trips.
 - Prices workflow checks up to 30,000 games per run (was 5,000), stops starting requests after 15 minutes (was 10), and has a 20-minute hard cap (was 15).
 - ITAD job backfills only hot games and games with at least 500 reviews (`--min-reviews`, 0 = all), and the workflow runs up to 40 minutes and 1,000 games (was 12 minutes and 300).
+- Added the `reviews` job and weekly workflow: fills `games.total_reviews` from SteamSpy's all-games list (the 15,000 most-owned games) for games without Steam details; the prices job now fetches details for hot, then most-reviewed games first.

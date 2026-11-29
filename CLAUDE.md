@@ -67,6 +67,7 @@ These are settled. Do not change them without being asked; record any change in
 | `collector/cli.py` | Single entry point that runs a job: `python -m collector.cli catalog|prices|itad [job options]`. |
 | `collector/jobs/catalog.py` | Daily job: adds new games from IStoreService/GetAppList to `games` and `poll_state`; marks games in SteamSpy top lists or Steam featured categories as hot. |
 | `collector/jobs/prices.py` | Every-3-hours job: checks due games (hot first) in batches of 100, writes `price_changes` only on change, reschedules (hot 6 h, normal 2 days), fetches full details for new/stale games. |
+| `collector/jobs/reviews.py` | Weekly job: fills `games.total_reviews` from SteamSpy's all-games list (15 pages of 1,000, one request a minute) for games without Steam details. |
 | `collector/jobs/itad.py` | Daily job: looks each hot game or game with 500+ reviews up on ITAD once (`poll_state.itad_checked_at`), hot and most-reviewed first, and stores its Steam-store history. |
 | `collector/jobs/common.py` | Shared helpers: schema check, run summary line, applying details, change detection. |
 | `collector/settings.py` | Loads `.env`, exposes `STEAM_API_KEY` / `ITAD_API_KEY`, reads `DATABASE_URL` (default `sqlite:///data/steam_prices.db`; relative SQLite paths resolve from the project root), builds the SQLAlchemy `engine` and `Session`. |
@@ -76,12 +77,12 @@ These are settled. Do not change them without being asked; record any change in
 | `scripts/appdetails_batch_experiment.py` | Calls Steam to test how many app IDs `appdetails` accepts per call (result: up to 200 with `filters=price_overview`). |
 | `collector/sources/steam.py` | Steam Store / Web API client: `get_app_list()`, `get_featured_app_ids()`, batched `get_prices()`, `get_app_details()`; a rate limiter (1 request / 1.5 s) and 429 back-off; `parse_game()`, `parse_price()`, `parse_release_date()`. Never logs query strings (API key). |
 | `collector/sources/itad.py` | ITAD API client: `lookup_game()` (Steam app ID → ITAD game) and `get_price_history()` (prices in cents). |
-| `collector/sources/steamspy.py` | SteamSpy client: `get_top_list_app_ids()` from the three top-100 lists. |
+| `collector/sources/steamspy.py` | SteamSpy client: `get_top_list_app_ids()` from the three top-100 lists; `get_review_counts(page)` from the all-games list. |
 | `tests/` | pytest tests. `conftest.py` blocks HTTP and uses an in-memory DB; `fixtures/` holds saved API responses. |
 | `notebooks/data_exploration.ipynb` | Exploratory analysis and draft ML features from the local DB. |
 | `pyproject.toml` | Package metadata, pinned runtime dependencies, `notebooks` and `dev` extras, ruff and pytest config. |
 | `.github/workflows/ci.yml` | Runs ruff and pytest on pull requests and pushes to `main`. |
-| `.github/workflows/catalog.yml`, `prices.yml`, `itad.yml` | Scheduled jobs (daily / every 3 hours / daily, plus manual runs). Run `alembic upgrade head` first; read secrets `DATABASE_URL`, `STEAM_API_KEY`, `ITAD_API_KEY`. |
+| `.github/workflows/catalog.yml`, `prices.yml`, `itad.yml`, `reviews.yml` | Scheduled jobs (daily / every 3 hours / daily / weekly, plus manual runs; GitHub often starts them late or skips some). Run `alembic upgrade head` first; read secrets `DATABASE_URL`, `STEAM_API_KEY`, `ITAD_API_KEY`. |
 | `.env.example` | Template listing the settings `.env` should define. |
 | `data/` | Local SQLite databases (gitignored). `steam_prices.db` is the old-schema original: never touch it. `v2.db` is the migrated Phase 0 database. |
 | `CHANGELOG.md` | One line per change. |
@@ -96,9 +97,10 @@ for them, one at a time:
 - The Postgres path (psycopg driver, Neon) has not been run against a real Neon
   database yet; only SQLite is exercised locally and in CI.
 - `sale_calendar` exists but nothing fills it.
-- The first catalog run adds every Steam game (100k+) with only a name; at
-  `--details-limit 150` per prices run (8 runs a day) their full details take weeks to fill
-  in. Their prices are still checked meanwhile.
+- The first catalog run adds every Steam game (200k+) with only a name; at
+  `--details-limit 150` per prices run (about 3 runs a day in practice) their full details
+  take more than a year to fill in. Their prices are still checked meanwhile, and the most
+  popular games get details first via SteamSpy review counts.
 - `notebooks/data_exploration.ipynb` still queries the old tables
   (`price_snapshots`, `itad_price_history`) and needs updating for the new schema.
 - ITAD rows migrated from the old DB have no `initial_cents` and timestamps that may

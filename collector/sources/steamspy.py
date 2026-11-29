@@ -57,3 +57,25 @@ def get_top_list_app_ids() -> list[int]:
                 seen.add(aid_int)
         time.sleep(_PAGE_DELAY)
     return app_ids
+
+
+# SteamSpy allows one "all" request per minute.
+ALL_PAGE_DELAY = 60
+
+
+def get_review_counts(page: int) -> dict[int, int]:
+    """
+    Return {app_id: positive + negative reviews} for one page of SteamSpy's all-games
+    list: 1,000 games per page, most-owned first. An empty dict means the page is past
+    the end of the list. Raises SteamSpyError if the page can't be fetched.
+    """
+    data = _get({"request": "all", "page": page})
+    if data is None:
+        raise SteamSpyError(f"could not fetch SteamSpy all-games page {page}")
+    counts: dict[int, int] = {}
+    for aid, game in data.items():
+        try:
+            counts[int(aid)] = int(game.get("positive") or 0) + int(game.get("negative") or 0)
+        except (AttributeError, TypeError, ValueError):
+            continue
+    return counts
