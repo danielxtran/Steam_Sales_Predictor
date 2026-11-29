@@ -27,3 +27,4 @@
 - Prices workflow checks up to 30,000 games per run (was 5,000), stops starting requests after 15 minutes (was 10), and has a 20-minute hard cap (was 15).
 - ITAD job backfills only hot games and games with at least 500 reviews (`--min-reviews`, 0 = all), and the workflow runs up to 40 minutes and 1,000 games (was 12 minutes and 300).
 - Added the `reviews` job and weekly workflow: fills `games.total_reviews` from SteamSpy's all-games list (the 15,000 most-owned games) for games without Steam details; the prices job now fetches details for hot, then most-reviewed games first.
+- Fixed the reviews job crashing when Neon closed an idle connection (the engine now checks pooled connections before reuse); SteamSpy retries wait a minute and log its overload message, the job stops starting pages after `--max-minutes`, and the workflow runs daily instead of weekly.

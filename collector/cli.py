@@ -21,7 +21,7 @@ JOBS = {
     "catalog": (catalog.main, "add new games and update hot tiers (daily)"),
     "prices": (prices.main, "re-check due games and save price changes (every 3 hours)"),
     "itad": (itad.main, "backfill Steam-store price history from IsThereAnyDeal"),
-    "reviews": (reviews.main, "fill in review counts from SteamSpy (weekly)"),
+    "reviews": (reviews.main, "fill in review counts from SteamSpy (daily)"),
 }
 
 

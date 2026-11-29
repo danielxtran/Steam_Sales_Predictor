@@ -1,4 +1,4 @@
-from collector.settings import PROJECT_ROOT, resolve_database_url
+from collector.settings import PROJECT_ROOT, engine, resolve_database_url
 
 
 def test_default_is_project_sqlite_file():
@@ -21,3 +21,8 @@ def test_plain_postgres_urls_use_psycopg():
     expected = "postgresql+psycopg://user:secret@host/db?sslmode=require"
     assert resolve_database_url("postgresql://user:secret@host/db?sslmode=require") == expected
     assert resolve_database_url("postgres://user:secret@host/db?sslmode=require") == expected
+
+
+def test_engine_replaces_connections_the_database_closed():
+    # Neon suspends after 5 idle minutes and drops connections; pre-ping reconnects.
+    assert engine.pool._pre_ping
