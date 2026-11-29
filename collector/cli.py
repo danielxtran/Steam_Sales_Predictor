@@ -9,17 +9,19 @@ Usage
   python -m collector.cli catalog                 # same as python -m collector.jobs.catalog
   python -m collector.cli prices --limit 50       # same as python -m collector.jobs.prices
   python -m collector.cli itad --limit 100        # same as python -m collector.jobs.itad
+  python -m collector.cli reviews --pages 2       # same as python -m collector.jobs.reviews
 
 Each job takes its own options; see e.g. "python -m collector.cli prices --help".
 """
 import argparse
 
-from collector.jobs import catalog, itad, prices
+from collector.jobs import catalog, itad, prices, reviews
 
 JOBS = {
     "catalog": (catalog.main, "add new games and update hot tiers (daily)"),
     "prices": (prices.main, "re-check due games and save price changes (every 3 hours)"),
     "itad": (itad.main, "backfill Steam-store price history from IsThereAnyDeal"),
+    "reviews": (reviews.main, "fill in review counts from SteamSpy (weekly)"),
 }
 
 

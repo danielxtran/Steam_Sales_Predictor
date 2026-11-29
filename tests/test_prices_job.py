@@ -16,9 +16,9 @@ def db(migrated_engine):
 
 
 def add_game(session, app_id, tier="normal", due_in=timedelta(hours=-1), details_age=timedelta(days=1),
-             price=None):
+             price=None, reviews=None):
     now = utcnow()
-    session.add(Game(app_id=app_id, title=f"Game {app_id}",
+    session.add(Game(app_id=app_id, title=f"Game {app_id}", total_reviews=reviews,
                      details_checked_at=None if details_age is None else now - details_age))
     session.add(PollState(app_id=app_id, tier=tier, next_check_at=now + due_in))
     if price:
@@ -175,6 +175,24 @@ def test_details_limit_falls_back_to_price_check(db, steam_http):
     with db() as session:
         fetched = [session.get(Game, a).details_checked_at is not None for a in (400, 620)]
         assert sorted(fetched) == [False, True]   # the other is picked up on a later run
+
+
+def test_details_go_to_the_most_reviewed_games_first(db, steam_http):
+    with db() as session:
+        add_game(session, 620, details_age=None, reviews=50, due_in=timedelta(days=-2))
+        add_game(session, 400, details_age=None, reviews=5000)
+        add_game(session, 570, details_age=None)                  # review count unknown
+        session.commit()
+    details = load_fixture("steam_appdetails_620.json")
+    steam_http.responses += [
+        lambda params: FakeResponse(200, {str(params["appids"]): details["620"]}),
+        FakeResponse(200, load_fixture("steam_prices_batch.json")),
+    ]
+
+    prices.run(limit=10, details_limit=1, session_factory=db)
+
+    detail_calls = [p["appids"] for _, p in steam_http.calls if "filters" not in p]
+    assert detail_calls == [400]   # not 620, though it has waited longer
 
 
 # --- 429 handling ------------------------------------------------------------

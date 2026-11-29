@@ -58,6 +58,10 @@ class FakeResponse:
             raise ValueError("no JSON body")
         return self._body
 
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise requests.HTTPError(f"HTTP {self.status_code}")
+
 
 @pytest.fixture
 def steam_http(monkeypatch):
