@@ -28,7 +28,7 @@ from collector.jobs import (
 
 JOBS = {
     "catalog": (catalog.main, "add new games and update hot tiers (daily)"),
-    "prices": (prices.main, "re-check due games and save price changes (every 3 hours)"),
+    "prices": (prices.main, "re-check due games and save price changes (hourly)"),
     "itad": (itad.main, "backfill Steam-store price history from IsThereAnyDeal"),
     "reviews": (reviews.main, "fill in review counts from SteamSpy (daily)"),
     "discount_events": (discount_events.main, "rebuild sale events from price_changes (nightly)"),
