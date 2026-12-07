@@ -4,7 +4,7 @@ Reviews job: fill in review counts from SteamSpy for games without Steam details
 
 Usage
 -----
-  python -m collector.jobs.reviews              # the 15,000 most-owned games
+  python -m collector.jobs.reviews              # the ~2,400 most-owned games (3 pages)
   python -m collector.jobs.reviews --pages 2
   python -m collector.jobs.reviews --max-minutes 25   # stop starting new pages after 25 min
 
@@ -26,7 +26,8 @@ from collector.jobs.common import RunSummary, check_db, setup_logging
 from collector.settings import Session
 from collector.sources.steamspy import ALL_PAGE_DELAY, SteamSpyError, get_review_counts
 
-PAGES = 15
+# SteamSpy pages past the third (about 2,400 games in all) fail with "Too many connections".
+PAGES = 3
 
 logger = logging.getLogger(__name__)
 

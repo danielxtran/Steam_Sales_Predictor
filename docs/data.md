@@ -29,7 +29,7 @@ Sources:
 | --- | --- | --- | --- |
 | `collector.jobs.catalog` | daily | GetAppList, SteamSpy top lists, featured categories | new `games` (ID and name only) and `poll_state` rows; `poll_state.tier` |
 | `collector.jobs.prices` | every 3 hours | due `poll_state` rows; appdetails | `price_changes` (steam, only on change), `poll_state`, and for new/stale games `games` + `game_genres` |
-| `collector.jobs.reviews` | daily, 15 pages in up to 25 min (failed pages retried next run) | SteamSpy `all` list | `games.total_reviews` for games without Steam details |
+| `collector.jobs.reviews` | daily, 3 pages (about 2,400 games) in up to 10 min (failed pages retried next run) | SteamSpy `all` list | `games.total_reviews` for games without Steam details |
 | `collector.jobs.itad` | daily, up to 1000 games in 40 min | games with no `poll_state.itad_checked_at` that are hot or have at least 500 reviews, hot then most-reviewed; ITAD lookup and history | `itad_games`, `price_changes` (itad), `poll_state.itad_checked_at` |
 
 ## games
