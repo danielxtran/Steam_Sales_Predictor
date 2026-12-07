@@ -28,6 +28,12 @@ def test_seasonal_sales_and_fests_never_overlap_themselves():
             assert prev_end <= start, f"{prev} overlaps {name}"
 
 
+def test_only_pre_autumn_2022_sales_come_from_press_coverage():
+    for name, _, starts_on, _, source in EVENTS:
+        if source.startswith("press_"):
+            assert starts_on < date(2022, 11, 22), f"{name}: a Valve post covers this date"
+
+
 def test_cancelled_next_fest_is_left_out():
     assert not any(s == date(2027, 2, 22) for _, _, s, _, _ in EVENTS)
 

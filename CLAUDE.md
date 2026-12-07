@@ -74,7 +74,7 @@ These are settled. Do not change them without being asked; record any change in
 | `collector/db/models.py` | SQLAlchemy tables: `games`, `genres`, `game_genres`, `price_changes`, `poll_state`, `itad_games`, `sale_calendar`; `UTCDateTime` type. Documented in `docs/data.md`. |
 | `alembic.ini`, `migrations/` | Alembic config and migrations. `env.py` reads `DATABASE_URL` from settings and refuses to run on an old-schema database. Create tables with `alembic upgrade head`. |
 | `scripts/migrate_sqlite.py` | One-off copy of an old-schema SQLite file (opened read-only) into the database at `DATABASE_URL`. |
-| `scripts/seed_sale_calendar.py` | Fills `sale_calendar` with Steam's seasonal sales and Next Fests (dates and Valve sources listed in the script); safe to re-run, run after each catalog job. |
+| `scripts/seed_sale_calendar.py` | Fills `sale_calendar` with Steam's seasonal sales and Next Fests (dates and sources listed in the script; Valve posts, press coverage before Autumn 2022); safe to re-run, run after each catalog job. |
 | `scripts/appdetails_batch_experiment.py` | Calls Steam to test how many app IDs `appdetails` accepts per call (result: up to 200 with `filters=price_overview`). |
 | `collector/sources/steam.py` | Steam Store / Web API client: `get_app_list()`, `get_featured_app_ids()`, batched `get_prices()`, `get_app_details()`; a rate limiter (1 request / 1.5 s) and 429 back-off; `parse_game()`, `parse_price()`, `parse_release_date()`. Never logs query strings (API key). |
 | `collector/sources/itad.py` | ITAD API client: `lookup_game()` (Steam app ID → ITAD game) and `get_price_history()` (prices in cents). |
@@ -97,8 +97,8 @@ for them, one at a time:
 
 - The Postgres path (psycopg driver, Neon) has not been run against a real Neon
   database yet; only SQLite is exercised locally and in CI.
-- `sale_calendar` has no seasonal sales before the Autumn Sale 2022 and no Next Fest June 2022:
-  no Valve post we could read gives their dates.
+- `sale_calendar` has no Spring Sale 2021 or 2022 and no Next Fest June 2022; the 2019 to
+  Summer 2022 seasonal sales come from press coverage, not Valve.
 - The first catalog run adds every Steam game (200k+) with only a name; at
   `--details-limit 150` per prices run (about 3 runs a day in practice) their full details
   take more than a year to fill in. Their prices are still checked meanwhile, and the most

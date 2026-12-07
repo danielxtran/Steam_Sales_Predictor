@@ -124,9 +124,10 @@ Maps Steam games to IsThereAnyDeal IDs so history can be fetched without a looku
 
 Steam-wide sale events, for features like "days until the next seasonal sale".
 Filled by `scripts/seed_sale_calendar.py` (run after every catalog job) from Valve's
-own posts; the source of each event is listed in the script. Events start and end at
-10am Pacific on `starts_on` and `ends_on`. Missing: the seasonal sales before the
-Autumn Sale 2022 and Next Fest June 2022, which no Valve post we could read dates.
+own posts, and from press coverage for the 2019 to Summer 2022 seasonal sales that no
+Valve post we could read dates; the source of each event is listed in the script. Events
+start and end at 10am Pacific on `starts_on` and `ends_on`. Missing: the Spring Sales of
+2021 and 2022 and Next Fest June 2022 (sources disagree or none was found).
 
 | Column | Type | Source / meaning |
 | --- | --- | --- |
