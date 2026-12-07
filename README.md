@@ -67,7 +67,8 @@ are re-checked every 6 hours, normal games every 2 days. See `docs/data.md`.
 
 ### Scheduled runs (GitHub Actions)
 
-`.github/workflows/catalog.yml` runs daily, `.github/workflows/prices.yml` every
+`.github/workflows/catalog.yml` runs daily (and then re-seeds the sale calendar with
+`scripts/seed_sale_calendar.py`), `.github/workflows/prices.yml` every
 3 hours, `.github/workflows/itad.yml` daily (up to 1,000 ITAD lookups in 40 minutes,
 for hot games and games with 500+ reviews, most popular first), and
 `.github/workflows/reviews.yml` daily (SteamSpy review counts for the ~2,400
@@ -97,7 +98,7 @@ collector/
   jobs/           catalog, prices, itad, and reviews jobs
   sources/        Steam, SteamSpy, and IsThereAnyDeal API clients
 migrations/       Alembic migrations
-scripts/          one-off scripts (old database migration, appdetails experiment)
+scripts/          sale calendar seed, old database migration, appdetails experiment
 tests/            pytest tests and fixtures
 notebooks/        exploratory analysis
 docs/data.md      tables, columns, and data sources

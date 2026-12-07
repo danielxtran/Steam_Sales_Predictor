@@ -29,3 +29,4 @@
 - Added the `reviews` job and weekly workflow: fills `games.total_reviews` from SteamSpy's all-games list (the 15,000 most-owned games) for games without Steam details; the prices job now fetches details for hot, then most-reviewed games first.
 - Fixed the reviews job crashing when Neon closed an idle connection (the engine now checks pooled connections before reuse); SteamSpy retries wait a minute and log its overload message, the job stops starting pages after `--max-minutes`, and the workflow runs daily instead of weekly.
 - Reviews job fetches 3 SteamSpy pages (about 2,400 games) instead of 15, with a 10-minute limit, because later pages fail every day on SteamSpy's side.
+- Added `scripts/seed_sale_calendar.py`, which fills `sale_calendar` with 20 seasonal sales (Autumn 2022 to Summer 2027) and 22 Next Fests / Steam Game Festivals (December 2019 to June 2027) from Valve posts; the catalog workflow re-runs it daily.

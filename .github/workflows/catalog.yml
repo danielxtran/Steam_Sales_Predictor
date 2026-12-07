@@ -1,6 +1,6 @@
 name: Catalog
 
-# Add new Steam games and update which games are hot.
+# Add new Steam games, update which games are hot, and keep the sale calendar current.
 on:
   schedule:
     - cron: "7 6 * * *"   # daily at 06:07 UTC
@@ -44,3 +44,7 @@ jobs:
 
       - name: Update catalog
         run: python -m collector.jobs.catalog
+
+      # Safe to re-run: keeps sale_calendar in step with scripts/seed_sale_calendar.py.
+      - name: Seed sale calendar
+        run: python scripts/seed_sale_calendar.py
