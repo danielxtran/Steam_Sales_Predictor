@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "alembic==1.20.1",
-    "psycopg[binary]==3.3.8",
+    "pg8000==1.31.8",
     "requests==2.32.5",
     "sqlalchemy==2.0.50",
     "python-dotenv==1.2.2",
@@ -23,6 +23,13 @@ notebooks = [
     "matplotlib",
     "seaborn",
     "jupyter",
+]
+ml = [
+    "pandas",
+    "pyarrow",
+    "scikit-learn",
+    "lightgbm",
+    "lifelines",
 ]
 dev = [
     "pytest",

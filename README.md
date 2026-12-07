@@ -4,10 +4,11 @@ A Steam price tracker that records US prices for Steam games and will use that
 history to predict sales: when the next sale starts, how deep the discount will be,
 when a stuck discount deepens, and how long until a game hits 75% off.
 
-Current status: **Phase 0 — data collection.** The collector pulls game details and
-prices from the Steam store, popular-game lists from SteamSpy, and historical prices
-from [IsThereAnyDeal](https://isthereanydeal.com/). A website, API, and alerts come
-later.
+Current status: **Phase 1 — sale predictions.** The Phase 0 collector keeps running on
+GitHub Actions: it pulls game details and prices from the Steam store, popular-game
+lists from SteamSpy, and historical prices from [IsThereAnyDeal](https://isthereanydeal.com/).
+Analysis and models work on Parquet snapshots of the database. A website, API, and alerts
+come later.
 
 ## Setup
 
@@ -18,7 +19,7 @@ python -m venv .venv
 # Windows:      .venv\Scripts\activate
 # macOS/Linux:  source .venv/bin/activate
 
-pip install -e ".[dev,notebooks]"
+pip install -e ".[dev,ml,notebooks]"
 cp .env.example .env
 ```
 
@@ -26,8 +27,11 @@ Then fill in `.env`:
 
 - `ITAD_API_KEY` — needed for price history. Get one at <https://isthereanydeal.com/dev/app/>.
 - `STEAM_API_KEY` — needed by the catalog job to fetch the full game list. Get one at <https://steamcommunity.com/dev/apikey>.
-- `DATABASE_URL` — leave blank to use the local SQLite file `data/steam_prices.db`.
-  Relative SQLite paths like `sqlite:///data/v2.db` are resolved from the project root.
+- `DATABASE_URL` — **required**; nothing runs without it. Use the Neon URL from the
+  Neon dashboard (`postgresql://...?sslmode=require`, used with the pure-Python pg8000
+  driver over SSL), or a local SQLite file such as `sqlite:///data/v2.db` (relative paths
+  resolve from the project root). To use a different database for one PowerShell window
+  only: `$env:DATABASE_URL = "sqlite:///data/v2.db"`.
 
 Create the tables:
 
@@ -84,6 +88,18 @@ run `alembic upgrade head` first and need these repository secrets
 `STEAM_API_KEY`, and `ITAD_API_KEY`. To run one now: Actions tab > pick the workflow >
 **Run workflow**.
 
+## Snapshots for analysis
+
+Analysis reads local Parquet files instead of querying Neon, so it costs no Neon compute:
+
+```bash
+python scripts/export_snapshot.py     # data/snapshots/<today>/{games,price_changes,...}.parquet
+```
+
+It saves `games`, `price_changes`, `discount_events`, `sale_calendar`, and `poll_state`,
+reading in chunks of 50,000 rows, and prints the row counts. `notebooks/data_exploration.ipynb`
+loads the newest snapshot (set `SNAPSHOT_DIR` to pick another folder).
+
 ## Running tests and lint
 
 ```bash
@@ -104,7 +120,7 @@ collector/
   jobs/           catalog, prices, itad, reviews, discount_events, and health_report jobs
   sources/        Steam, SteamSpy, and IsThereAnyDeal API clients
 migrations/       Alembic migrations
-scripts/          sale calendar seed, old database migration, appdetails experiment
+scripts/          snapshot export, sale calendar seed, old database migration, appdetails experiment
 tests/            pytest tests and fixtures
 notebooks/        exploratory analysis
 docs/data.md      tables, columns, and data sources
