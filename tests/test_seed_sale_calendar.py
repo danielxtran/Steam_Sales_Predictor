@@ -62,3 +62,12 @@ def test_seed_fixes_changed_dates_and_keeps_other_rows(migrated_engine):
 
         assert rows(session)["Steam Summer Sale 2025"].starts_on == date(2025, 6, 26)
         assert "Hand-added event" in rows(session)
+
+
+def test_lunar_new_year_was_the_fourth_seasonal_sale_until_spring_replaced_it():
+    # Valve replaced the Lunar New Year Sale with the Spring Sale from 2023 (post sw_2022_09).
+    seasonal = {name: starts_on for name, kind, starts_on, _, _ in EVENTS if kind == "seasonal"}
+    lunar = sorted(s.year for n, s in seasonal.items() if "Lunar New Year" in n)
+    spring = sorted(s.year for n, s in seasonal.items() if "Spring" in n)
+    assert lunar == [2019, 2020, 2021, 2022]
+    assert min(spring) == 2023

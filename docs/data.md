@@ -127,9 +127,12 @@ Maps Steam games to IsThereAnyDeal IDs so history can be fetched without a looku
 Steam-wide sale events, for features like "days until the next seasonal sale".
 Filled by `scripts/seed_sale_calendar.py` (run after every catalog job) from Valve's
 own posts, and from press coverage for the 2019 to Summer 2022 seasonal sales that no
-Valve post we could read dates; the source of each event is listed in the script. Events
-start and end at 10am Pacific on `starts_on` and `ends_on`. Missing: the Spring Sales of
-2021 and 2022 and Next Fest June 2022 (sources disagree or none was found).
+Valve post we could read dates (except the Lunar New Year Sale 2020, a Valve sale event);
+the source of each event is listed in the script. Events start and end at 10am Pacific on
+`starts_on` and `ends_on`. The four major seasonal sales were Lunar New Year, Summer,
+Autumn and Winter until 2022; Valve replaced Lunar New Year with the Spring Sale from
+2023, so there is no Spring Sale before 2023. Missing: Next Fest June 2022 (sources
+disagree).
 
 | Column | Type | Source / meaning |
 | --- | --- | --- |
@@ -137,7 +140,7 @@ start and end at 10am Pacific on `starts_on` and `ends_on`. Missing: the Spring 
 | `name` | text | e.g. `"Steam Summer Sale 2025"` or `"Steam Next Fest: June 2025"`. Unique in practice: the seed script matches rows by name. |
 | `starts_on` | date | First day of the event. |
 | `ends_on` | date, nullable | Day the event ends (at 10am Pacific), as Valve lists it. |
-| `kind` | text, nullable | `"seasonal"` (Spring, Summer, Autumn, Winter Sale) or `"fest"` (Steam Next Fest and its earlier name, Steam Game Festival). |
+| `kind` | text, nullable | `"seasonal"` (Lunar New Year until 2022, Spring from 2023, Summer, Autumn, Winter Sale) or `"fest"` (Steam Next Fest and its earlier name, Steam Game Festival). |
 
 ## discount_events
 
@@ -163,7 +166,7 @@ night, so never edit rows by hand. Rules:
 | `discount_pct` | integer, 1–100 | Depth of this event. |
 | `final_cents` | integer | Sale price when the event started. |
 | `base_cents` | integer, nullable | Full price (`initial_cents`). NULL for ITAD rows migrated from the old DB, which never stored it; such an event also ends where Steam rows (which have it) take over. |
-| `during_seasonal_sale` | boolean, nullable | Whether `started_at` falls inside a `sale_calendar` seasonal sale, from 10am Pacific on `starts_on` to 10am Pacific on `ends_on` (taken as 17:00 UTC to 18:00 UTC to cover daylight saving). NULL for events before the calendar's first seasonal sale (Summer 2019). Spring Sales 2021 and 2022 are missing from the calendar, so events then read `false`. |
+| `during_seasonal_sale` | boolean, nullable | Whether `started_at` falls inside a `sale_calendar` seasonal sale, from 10am Pacific on `starts_on` to 10am Pacific on `ends_on` (taken as 17:00 UTC to 18:00 UTC to cover daylight saving). NULL for events before the calendar's first seasonal sale (Lunar New Year Sale, 2019-02-04). |
 | `source` | text | `source` of the row that started the event: `"steam"` or `"itad"`. |
 
 Index: `ix_discount_events_app_started` on (`app_id`, `started_at`).

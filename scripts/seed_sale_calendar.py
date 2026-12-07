@@ -11,12 +11,16 @@ duplicated. Rows not listed here are left alone. Add new events to EVENTS as Val
 announces them.
 
 Dates come from Valve posts wherever one gives them; SOURCES maps each source key to its
-URL. Valve's posts don't date the seasonal sales before the Autumn Sale 2022, so those
-come from press coverage (source keys starting "press_") and are used only where a dated
-source supports them and no source contradicts them. Still missing: the Spring Sales of
-2021 and 2022 and Next Fest June 2022 (see docs/decisions.md). Events start and end at
-10am Pacific on the dates given, so ends_on is the day the event ends (at 10am), not the
-last full day.
+URL. Valve's posts don't date the seasonal sales before the Autumn Sale 2022 (except the
+Lunar New Year Sale 2020, a Valve sale event with its own start and end), so those come
+from press coverage (source keys starting "press_") and are used only where a dated
+source supports them and no source contradicts them.
+
+The four major seasonal sales were Lunar New Year, Summer, Autumn and Winter until 2022;
+Valve replaced Lunar New Year with the Spring Sale from 2023, so there was no Spring Sale
+before 2023. Still missing: Next Fest June 2022 (see docs/decisions.md). Events start and
+end at 10am Pacific on the dates given, so ends_on is the day the event ends (at 10am),
+not the last full day.
 """
 import logging
 from datetime import date
@@ -37,10 +41,12 @@ SOURCES = {
     "steam_2020_03": _STEAM + "1696107224077118344",           # Steam Game Festival: Spring Edition
     "steam_2020_06": _STEAM + "4534507336203365605",           # Steam Game Festival, Summer Edition On Now
     "steam_2020_10": _STEAM + "2845666883497316109",           # The Steam Game Festival: Autumn Edition On Now
+    "steam_2020_01": _STEAM + "1688218948706304519",           # Lunar New Year 2020 Sale (event: Jan 23 - 27)
     "sw_2020_11": _STEAMWORKS + "2957137317345106954",         # Opt-in ... Steam Game Festival: February 2021
     "sw_2021_05": _STEAMWORKS + "3074248029696169272",         # Steamworks 2021 Year-to-Date Recap
     "sw_2021_07": _STEAMWORKS + "3001069789761631204",         # Registration ... Next Fest, October Edition
     "sw_2021_11": _STEAMWORKS + "3104662546546456973",         # Registration ... Next Fest, February Edition
+    "sw_2022_02": _STEAMWORKS + "3104662546564716821",         # Four major seasonal sales: Lunar New Year, ...
     "sw_2022_07": _STEAMWORKS + "3325360490871207515",         # Next Fest October 2022 Registration
     "sw_2022_09": _STEAMWORKS + "3282583269823858400",         # Changes to Four Major Seasonal Steam Sales
     "sw_2022_10": _STEAMWORKS + "3314110913455931220",         # Next Fest February 2023 Registration
@@ -57,6 +63,9 @@ SOURCES = {
     "press_2021": "https://www.pcgamer.com/valve-confirms-steam-sale-dates-for-the-rest-of-2021/",
     "press_2021_q4": "https://www.videogameschronicle.com/news/steams-halloween-autumn-and-winter-2021-sales-have-been-dated/",
     "press_2022": "https://www.pcgamer.com/steam-reveals-2022-sale-dates-and-discount-policy-changes/",
+    "press_lny_2019": "https://www.pcgamer.com/the-steam-lunar-new-year-sale-2019-is-live-now/",
+    "press_lny_2021": "https://www.pcgamer.com/steam-lunar-new-year-sale-2021/",
+    "press_lny_2022": "https://www.pcgamer.com/steam-lunar-new-year-sale-2022/",
 }
 
 # (name, kind, starts_on, ends_on, source key)
@@ -86,16 +95,21 @@ EVENTS = [
     # Next Fest: February 2027 (February 22 - March 1) was cancelled by Valve, so it's left out.
     ("Steam Next Fest: June 2027", "fest", date(2027, 6, 14), date(2027, 6, 21), "sw_2026_07"),
 
-    # Major seasonal sales. Not from Valve (press coverage) until the Autumn Sale 2022.
+    # Major seasonal sales: Lunar New Year, Summer, Autumn, Winter until 2022 (sw_2022_02), then
+    # Spring replaced Lunar New Year (sw_2022_09). Mostly press coverage until the Autumn Sale 2022.
+    ("Steam Lunar New Year Sale 2019", "seasonal", date(2019, 2, 4), date(2019, 2, 11), "press_lny_2019"),
     ("Steam Summer Sale 2019", "seasonal", date(2019, 6, 25), date(2019, 7, 9), "press_2019"),
     ("Steam Autumn Sale 2019", "seasonal", date(2019, 11, 26), date(2019, 12, 3), "press_2019_q4"),
     ("Steam Winter Sale 2019", "seasonal", date(2019, 12, 19), date(2020, 1, 2), "press_2019_q4"),
+    ("Steam Lunar New Year Sale 2020", "seasonal", date(2020, 1, 23), date(2020, 1, 27), "steam_2020_01"),
     ("Steam Summer Sale 2020", "seasonal", date(2020, 6, 25), date(2020, 7, 9), "press_2020"),
     ("Steam Autumn Sale 2020", "seasonal", date(2020, 11, 25), date(2020, 12, 1), "press_2020_autumn"),
     ("Steam Winter Sale 2020", "seasonal", date(2020, 12, 22), date(2021, 1, 5), "press_2020"),
+    ("Steam Lunar New Year Sale 2021", "seasonal", date(2021, 2, 11), date(2021, 2, 15), "press_lny_2021"),
     ("Steam Summer Sale 2021", "seasonal", date(2021, 6, 24), date(2021, 7, 8), "press_2021"),
     ("Steam Autumn Sale 2021", "seasonal", date(2021, 11, 24), date(2021, 11, 30), "press_2021_q4"),
     ("Steam Winter Sale 2021", "seasonal", date(2021, 12, 22), date(2022, 1, 5), "press_2021_q4"),
+    ("Steam Lunar New Year Sale 2022", "seasonal", date(2022, 1, 27), date(2022, 2, 3), "press_lny_2022"),
     ("Steam Summer Sale 2022", "seasonal", date(2022, 6, 23), date(2022, 7, 7), "press_2022"),
     ("Steam Autumn Sale 2022", "seasonal", date(2022, 11, 22), date(2022, 11, 29), "sw_2022_09"),
     ("Steam Winter Sale 2022", "seasonal", date(2022, 12, 22), date(2023, 1, 5), "sw_2022_09"),
