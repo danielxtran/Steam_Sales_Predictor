@@ -57,6 +57,7 @@ python -m collector.jobs.prices --limit 50  # re-check due games, save price cha
 python -m collector.jobs.itad --limit 100   # backfill Steam-store history from ITAD (once per game)
 python -m collector.jobs.reviews --pages 2  # fill in review counts from SteamSpy (daily)
 python -m collector.jobs.discount_events    # rebuild sale events from price_changes (nightly)
+python -m collector.jobs.health_report      # write docs/health/latest.md (weekly)
 python -m collector.cli prices --limit 50   # same jobs through one entry point
 ```
 
@@ -74,7 +75,10 @@ are re-checked every 6 hours, normal games every 2 days. See `docs/data.md`.
 for hot games and games with 500+ reviews, most popular first), and
 `.github/workflows/reviews.yml` daily (SteamSpy review counts for the ~2,400
 most-owned games), and `.github/workflows/discount_events.yml` nightly (rebuilds
-`discount_events`). GitHub often starts scheduled runs late or skips some. All of them
+`discount_events`). `.github/workflows/health_report.yml` runs weekly and opens a pull
+request with an updated `docs/health/latest.md` (it needs "Allow GitHub Actions to create
+and approve pull requests" under Settings > Actions > General). GitHub often starts
+scheduled runs late or skips some. All of them
 run `alembic upgrade head` first and need these repository secrets
 (Settings > Secrets and variables > Actions): `DATABASE_URL` (the Neon Postgres URL),
 `STEAM_API_KEY`, and `ITAD_API_KEY`. To run one now: Actions tab > pick the workflow >
@@ -97,7 +101,7 @@ collector/
   cli.py          command-line entry point
   settings.py     reads .env and DATABASE_URL, creates the database engine
   db/models.py    database tables (see docs/data.md)
-  jobs/           catalog, prices, itad, reviews, and discount_events jobs
+  jobs/           catalog, prices, itad, reviews, discount_events, and health_report jobs
   sources/        Steam, SteamSpy, and IsThereAnyDeal API clients
 migrations/       Alembic migrations
 scripts/          sale calendar seed, old database migration, appdetails experiment
