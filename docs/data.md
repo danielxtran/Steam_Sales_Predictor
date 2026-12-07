@@ -30,6 +30,7 @@ Sources:
 | `collector.jobs.catalog` | daily | GetAppList, SteamSpy top lists, featured categories | new `games` (ID and name only) and `poll_state` rows; `poll_state.tier` |
 | `collector.jobs.prices` | every 3 hours | due `poll_state` rows; appdetails | `price_changes` (steam, only on change), `poll_state`, and for new/stale games `games` + `game_genres` |
 | `collector.jobs.reviews` | daily, 3 pages (about 2,400 games) in up to 10 min (failed pages retried next run) | SteamSpy `all` list | `games.total_reviews` for games without Steam details |
+| `collector.jobs.discount_events` | nightly | `price_changes`, `sale_calendar` | `discount_events` (deleted and rebuilt per game) |
 | `collector.jobs.itad` | daily, up to 1000 games in 40 min | games with no `poll_state.itad_checked_at` that are hot or have at least 500 reviews, hot then most-reviewed; ITAD lookup and history | `itad_games`, `price_changes` (itad), `poll_state.itad_checked_at` |
 
 ## games
@@ -136,6 +137,35 @@ start and end at 10am Pacific on `starts_on` and `ends_on`. Missing: the Spring 
 | `starts_on` | date | First day of the event. |
 | `ends_on` | date, nullable | Day the event ends (at 10am Pacific), as Valve lists it. |
 | `kind` | text, nullable | `"seasonal"` (Spring, Summer, Autumn, Winter Sale) or `"fest"` (Steam Next Fest and its earlier name, Steam Game Festival). |
+
+## discount_events
+
+One row per sale at one discount depth, derived from `price_changes` by
+`collector.jobs.discount_events`. The job deletes and rebuilds each game's events every
+night, so never edit rows by hand. Rules:
+
+- A sale starts when `discount_pct` goes above 0 and ends when it returns to 0 or the
+  base price (`initial_cents`) changes. A change in depth during a sale ends one event
+  and starts another.
+- Steam rows are preferred: from a game's first `steam` row on, its `itad` rows are
+  ignored; before that, ITAD history is used.
+- An event's end is the time of the row that ended it, so for `steam` rows it can be up
+  to one check interval (6 hours hot, 2 days normal) after the real end. ITAD times are
+  ITAD's own.
+
+| Column | Type | Source / meaning |
+| --- | --- | --- |
+| `id` | integer, PK | |
+| `app_id` | integer, FK → `games.app_id` | |
+| `started_at` | UTC timestamp | `observed_at` of the row that started the sale. |
+| `ended_at` | UTC timestamp, nullable | `observed_at` of the row that ended it; NULL while the sale is still running (as of the game's latest price row). |
+| `discount_pct` | integer, 1–100 | Depth of this event. |
+| `final_cents` | integer | Sale price when the event started. |
+| `base_cents` | integer, nullable | Full price (`initial_cents`). NULL for ITAD rows migrated from the old DB, which never stored it; such an event also ends where Steam rows (which have it) take over. |
+| `during_seasonal_sale` | boolean, nullable | Whether `started_at` falls inside a `sale_calendar` seasonal sale, from 10am Pacific on `starts_on` to 10am Pacific on `ends_on` (taken as 17:00 UTC to 18:00 UTC to cover daylight saving). NULL for events before the calendar's first seasonal sale (Summer 2019). Spring Sales 2021 and 2022 are missing from the calendar, so events then read `false`. |
+| `source` | text | `source` of the row that started the event: `"steam"` or `"itad"`. |
+
+Index: `ix_discount_events_app_started` on (`app_id`, `started_at`).
 
 ## Migrating the old database
 

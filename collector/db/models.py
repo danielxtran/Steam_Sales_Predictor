@@ -129,3 +129,23 @@ class SaleCalendar(Base):
     starts_on = Column(Date, nullable=False)
     ends_on = Column(Date)
     kind = Column(String)   # e.g. "seasonal" or "fest"
+
+
+class DiscountEvent(Base):
+    """
+    One sale at one discount depth, derived from price_changes by the discount_events job.
+    Rebuilt from scratch on every run, so don't edit rows by hand.
+    """
+    __tablename__ = "discount_events"
+    __table_args__ = (Index("ix_discount_events_app_started", "app_id", "started_at"),)
+
+    id = Column(Integer, primary_key=True)
+    app_id = Column(Integer, ForeignKey("games.app_id"), nullable=False)
+    started_at = Column(UTCDateTime, nullable=False)
+    ended_at = Column(UTCDateTime)   # None while the sale is still running
+    discount_pct = Column(Integer, nullable=False)   # 1–100
+    final_cents = Column(Integer, nullable=False)   # sale price when the event started
+    base_cents = Column(Integer)   # full price; None when the source didn't report it
+    # Whether the event started during a Steam seasonal sale; None before the calendar's first one.
+    during_seasonal_sale = Column(Boolean)
+    source = Column(String, nullable=False)   # source of the row that started it: "steam" or "itad"

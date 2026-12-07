@@ -1,0 +1,43 @@
+name: Discount events
+
+# Rebuild sale events (discount_events) from price_changes. The job deletes and rebuilds
+# every game's events, so a re-run gives the same result.
+on:
+  schedule:
+    - cron: "53 10 * * *"   # nightly, 02:53 Pacific (10:53 UTC), after the day's ITAD run
+  workflow_dispatch:
+
+# Never run two collection jobs against the database at once.
+concurrency:
+  group: collector
+  cancel-in-progress: false
+
+jobs:
+  discount-events:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Check secrets
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::The DATABASE_URL repository secret is not set"
+            exit 1
+          fi
+
+      - name: Install
+        run: pip install .
+
+      - name: Migrate database
+        run: alembic upgrade head
+
+      - name: Rebuild discount events
+        run: python -m collector.jobs.discount_events

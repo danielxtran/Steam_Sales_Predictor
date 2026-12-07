@@ -69,9 +69,10 @@ These are settled. Do not change them without being asked; record any change in
 | `collector/jobs/prices.py` | Every-3-hours job: checks due games (hot first) in batches of 100, writes `price_changes` only on change, reschedules (hot 6 h, normal 2 days), fetches full details for new/stale games. |
 | `collector/jobs/reviews.py` | Daily job: fills `games.total_reviews` from SteamSpy's all-games list (3 pages, about 2,400 games; later pages fail on SteamSpy's side) for games without Steam details. |
 | `collector/jobs/itad.py` | Daily job: looks each hot game or game with 500+ reviews up on ITAD once (`poll_state.itad_checked_at`), hot and most-reviewed first, and stores its Steam-store history. |
+| `collector/jobs/discount_events.py` | Nightly job: rebuilds `discount_events` from `price_changes` (a sale starts when the discount goes above 0, ends at 0 or a base-price change; a depth change starts a new event; steam rows win over itad from a game's first steam row; `during_seasonal_sale` from `sale_calendar`). Deletes and rebuilds per batch of games, so re-runs give the same result. |
 | `collector/jobs/common.py` | Shared helpers: schema check, run summary line, applying details, change detection. |
 | `collector/settings.py` | Loads `.env`, exposes `STEAM_API_KEY` / `ITAD_API_KEY`, reads `DATABASE_URL` (default `sqlite:///data/steam_prices.db`; relative SQLite paths resolve from the project root), builds the SQLAlchemy `engine` and `Session`. |
-| `collector/db/models.py` | SQLAlchemy tables: `games`, `genres`, `game_genres`, `price_changes`, `poll_state`, `itad_games`, `sale_calendar`; `UTCDateTime` type. Documented in `docs/data.md`. |
+| `collector/db/models.py` | SQLAlchemy tables: `games`, `genres`, `game_genres`, `price_changes`, `poll_state`, `itad_games`, `sale_calendar`, `discount_events`; `UTCDateTime` type. Documented in `docs/data.md`. |
 | `alembic.ini`, `migrations/` | Alembic config and migrations. `env.py` reads `DATABASE_URL` from settings and refuses to run on an old-schema database. Create tables with `alembic upgrade head`. |
 | `scripts/migrate_sqlite.py` | One-off copy of an old-schema SQLite file (opened read-only) into the database at `DATABASE_URL`. |
 | `scripts/seed_sale_calendar.py` | Fills `sale_calendar` with Steam's seasonal sales and Next Fests (dates and sources listed in the script; Valve posts, press coverage before Autumn 2022); safe to re-run, run after each catalog job. |
@@ -83,7 +84,7 @@ These are settled. Do not change them without being asked; record any change in
 | `notebooks/data_exploration.ipynb` | Exploratory analysis and draft ML features from the local DB. |
 | `pyproject.toml` | Package metadata, pinned runtime dependencies, `notebooks` and `dev` extras, ruff and pytest config. |
 | `.github/workflows/ci.yml` | Runs ruff and pytest on pull requests and pushes to `main`. |
-| `.github/workflows/catalog.yml`, `prices.yml`, `itad.yml`, `reviews.yml` | Scheduled jobs (daily / every 3 hours / daily / daily, plus manual runs; GitHub often starts them late or skips some). Run `alembic upgrade head` first; read secrets `DATABASE_URL`, `STEAM_API_KEY`, `ITAD_API_KEY`. |
+| `.github/workflows/catalog.yml`, `prices.yml`, `itad.yml`, `reviews.yml`, `discount_events.yml` | Scheduled jobs (daily / every 3 hours / daily / daily / nightly, plus manual runs; GitHub often starts them late or skips some). Run `alembic upgrade head` first; read secrets `DATABASE_URL`, `STEAM_API_KEY`, `ITAD_API_KEY`. |
 | `.env.example` | Template listing the settings `.env` should define. |
 | `data/` | Local SQLite databases (gitignored). `steam_prices.db` is the old-schema original: never touch it. `v2.db` is the migrated Phase 0 database. |
 | `CHANGELOG.md` | One line per change. |
