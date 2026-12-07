@@ -2,7 +2,8 @@ name: Reviews
 
 # Fill in review counts from SteamSpy for games without Steam details, so the ITAD
 # backfill and the prices job's details queue can pick the most-reviewed games.
-# SteamSpy allows one request a minute, so 15 pages (15,000 games) take about 15 minutes.
+# SteamSpy allows one request a minute. Only its first 3 pages (about 2,400 games) answer;
+# later pages fail every day with "Too many connections", so 3 pages take about 3 minutes.
 on:
   schedule:
     - cron: "17 5 * * *"   # daily at 05:17 UTC; SteamSpy often fails, so daily runs fill the gaps
@@ -10,7 +11,7 @@ on:
     inputs:
       pages:
         description: "Pages of 1,000 games to fetch, most-owned first"
-        default: "15"
+        default: "3"
 
 # Never run two collection jobs against the database at once.
 concurrency:
@@ -20,8 +21,8 @@ concurrency:
 jobs:
   reviews:
     runs-on: ubuntu-latest
-    # The job stops starting pages after 25 minutes; this is the hard cap.
-    timeout-minutes: 35
+    # The job stops starting pages after 10 minutes; this is the hard cap.
+    timeout-minutes: 15
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:
@@ -47,5 +48,5 @@ jobs:
 
       - name: Fill review counts
         env:
-          PAGES: ${{ inputs.pages || '15' }}
-        run: python -m collector.jobs.reviews --pages "$PAGES" --max-minutes 25
+          PAGES: ${{ inputs.pages || '3' }}
+        run: python -m collector.jobs.reviews --pages "$PAGES" --max-minutes 10
