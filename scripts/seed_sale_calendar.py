@@ -10,10 +10,13 @@ Safe to re-run: rows are matched by name, so changed dates are updated and nothi
 duplicated. Rows not listed here are left alone. Add new events to EVENTS as Valve
 announces them.
 
-Every date comes from a Valve post; SOURCES maps each post to its URL. Events start and
-end at 10am Pacific on the dates given, so ends_on is the day the event ends (at 10am),
-not the last full day. Valve's posts don't give dates for the seasonal sales before the
-Autumn Sale 2022 or for Next Fest June 2022, so those are missing (see docs/decisions.md).
+Dates come from Valve posts wherever one gives them; SOURCES maps each source key to its
+URL. Valve's posts don't date the seasonal sales before the Autumn Sale 2022, so those
+come from press coverage (source keys starting "press_") and are used only where a dated
+source supports them and no source contradicts them. Still missing: the Spring Sales of
+2021 and 2022 and Next Fest June 2022 (see docs/decisions.md). Events start and end at
+10am Pacific on the dates given, so ends_on is the day the event ends (at 10am), not the
+last full day.
 """
 import logging
 from datetime import date
@@ -46,6 +49,14 @@ SOURCES = {
     "sw_2025_02": _STEAMWORKS + "497187349280587903",          # Official dates ... 2nd half of 2025 (and 1st half)
     "sw_2026_01": _STEAMWORKS + "493837645658461607",          # Steam events ... 2nd half of 2026 (and 1st half)
     "sw_2026_07": _STEAMWORKS + "668369251018480124",          # Steam sales and events ... for 2027
+    # Not Valve: press coverage, for seasonal sales no readable Valve post dates.
+    "press_2019": "https://steambase.io/sales/2019",
+    "press_2019_q4": "https://www.thefpsreview.com/2019/10/20/here-are-the-dates-for-steams-halloween-autumn-and-winter-sales/",
+    "press_2020": "https://steambase.io/sales/2020",
+    "press_2020_autumn": "https://gamerant.com/steam-autumn-sale-november-december-2020/",
+    "press_2021": "https://www.pcgamer.com/valve-confirms-steam-sale-dates-for-the-rest-of-2021/",
+    "press_2021_q4": "https://www.videogameschronicle.com/news/steams-halloween-autumn-and-winter-2021-sales-have-been-dated/",
+    "press_2022": "https://www.pcgamer.com/steam-reveals-2022-sale-dates-and-discount-policy-changes/",
 }
 
 # (name, kind, starts_on, ends_on, source key)
@@ -75,7 +86,17 @@ EVENTS = [
     # Next Fest: February 2027 (February 22 - March 1) was cancelled by Valve, so it's left out.
     ("Steam Next Fest: June 2027", "fest", date(2027, 6, 14), date(2027, 6, 21), "sw_2026_07"),
 
-    # Major seasonal sales.
+    # Major seasonal sales. Not from Valve (press coverage) until the Autumn Sale 2022.
+    ("Steam Summer Sale 2019", "seasonal", date(2019, 6, 25), date(2019, 7, 9), "press_2019"),
+    ("Steam Autumn Sale 2019", "seasonal", date(2019, 11, 26), date(2019, 12, 3), "press_2019_q4"),
+    ("Steam Winter Sale 2019", "seasonal", date(2019, 12, 19), date(2020, 1, 2), "press_2019_q4"),
+    ("Steam Summer Sale 2020", "seasonal", date(2020, 6, 25), date(2020, 7, 9), "press_2020"),
+    ("Steam Autumn Sale 2020", "seasonal", date(2020, 11, 25), date(2020, 12, 1), "press_2020_autumn"),
+    ("Steam Winter Sale 2020", "seasonal", date(2020, 12, 22), date(2021, 1, 5), "press_2020"),
+    ("Steam Summer Sale 2021", "seasonal", date(2021, 6, 24), date(2021, 7, 8), "press_2021"),
+    ("Steam Autumn Sale 2021", "seasonal", date(2021, 11, 24), date(2021, 11, 30), "press_2021_q4"),
+    ("Steam Winter Sale 2021", "seasonal", date(2021, 12, 22), date(2022, 1, 5), "press_2021_q4"),
+    ("Steam Summer Sale 2022", "seasonal", date(2022, 6, 23), date(2022, 7, 7), "press_2022"),
     ("Steam Autumn Sale 2022", "seasonal", date(2022, 11, 22), date(2022, 11, 29), "sw_2022_09"),
     ("Steam Winter Sale 2022", "seasonal", date(2022, 12, 22), date(2023, 1, 5), "sw_2022_09"),
     ("Steam Spring Sale 2023", "seasonal", date(2023, 3, 16), date(2023, 3, 23), "sw_2023_02"),
