@@ -66,7 +66,7 @@ These are settled. Do not change them without being asked; record any change in
 | --- | --- |
 | `collector/cli.py` | Single entry point that runs a job: `python -m collector.cli catalog|prices|itad [job options]`. |
 | `collector/jobs/catalog.py` | Daily job: adds new games from IStoreService/GetAppList to `games` and `poll_state`; marks games in SteamSpy top lists or Steam featured categories as hot. |
-| `collector/jobs/prices.py` | Every-3-hours job: checks due games (hot first) in batches of 100, writes `price_changes` only on change, reschedules (hot 6 h, normal 2 days), fetches full details for new/stale games. |
+| `collector/jobs/prices.py` | Hourly job: checks due games (hot first) in batches of 100, writes `price_changes` only on change, reschedules (hot 6 h, normal 2 days), fetches full details for new/stale games. |
 | `collector/jobs/reviews.py` | Daily job: fills `games.total_reviews` from SteamSpy's all-games list (3 pages, about 2,400 games; later pages fail on SteamSpy's side) for games without Steam details. |
 | `collector/jobs/itad.py` | Daily job: looks each hot game or game with 500+ reviews up on ITAD once (`poll_state.itad_checked_at`), hot and most-reviewed first, and stores its Steam-store history. |
 | `collector/jobs/discount_events.py` | Nightly job: rebuilds `discount_events` from `price_changes` (a sale starts when the discount goes above 0, ends at 0 or a base-price change; a depth change starts a new event; steam rows win over itad from a game's first steam row; `during_seasonal_sale` from `sale_calendar`). Deletes and rebuilds per batch of games, so re-runs give the same result. |
@@ -86,7 +86,7 @@ These are settled. Do not change them without being asked; record any change in
 | `pyproject.toml` | Package metadata, pinned runtime dependencies, `notebooks` and `dev` extras, ruff and pytest config. |
 | `.github/workflows/health_report.yml` | Weekly: writes the health report and opens or updates one pull request from the `health-report` branch (never pushes to `main`). |
 | `.github/workflows/ci.yml` | Runs ruff and pytest on pull requests and pushes to `main`. |
-| `.github/workflows/catalog.yml`, `prices.yml`, `itad.yml`, `reviews.yml`, `discount_events.yml` | Scheduled jobs (daily / every 3 hours / daily / daily / nightly, plus manual runs; GitHub often starts them late or skips some). Run `alembic upgrade head` first; read secrets `DATABASE_URL`, `STEAM_API_KEY`, `ITAD_API_KEY`. |
+| `.github/workflows/catalog.yml`, `prices.yml`, `itad.yml`, `reviews.yml`, `discount_events.yml` | Scheduled jobs (daily / hourly / daily / daily / nightly, plus manual runs; GitHub often starts them late or skips some). Run `alembic upgrade head` first; read secrets `DATABASE_URL`, `STEAM_API_KEY`, `ITAD_API_KEY`. |
 | `.env.example` | Template listing the settings `.env` should define. |
 | `data/` | Local SQLite databases (gitignored). `steam_prices.db` is the old-schema original: never touch it. `v2.db` is the migrated Phase 0 database. |
 | `CHANGELOG.md` | One line per change. |

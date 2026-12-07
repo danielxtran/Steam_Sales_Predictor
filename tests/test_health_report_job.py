@@ -43,9 +43,9 @@ def test_report_sections_and_numbers(db, tmp_path):
 
     assert out.read_text(encoding="utf-8") == report
     assert report.startswith("# Data health report\n\nGenerated 2026-12-07 12:00 UTC from the sqlite database")
-    assert "| hot | 2 | 2 |" in report
-    assert "| normal | 3 | 2 |" in report
-    assert "| **total** | **5** | **4** |" in report
+    assert "| hot | 2 |" in report
+    assert "| normal | 3 |" in report
+    assert "| **total** | **5** |" in report
     assert "**1 of 2 hot games (50.0%)**" in report
     assert "| itad | 1 |" in report and "| steam | 1 |" in report   # the 30-day-old ITAD row is outside the week
     assert "**2 apps (40.0%)** failed their latest check" in report

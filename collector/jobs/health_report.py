@@ -19,7 +19,7 @@ from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import case, exists, func, select
+from sqlalchemy import exists, func, select
 
 from collector.db.models import Game, PollState, PriceChange, utcnow
 from collector.jobs.common import check_db, setup_logging
@@ -52,15 +52,11 @@ def _table(header: list[str], rows: list[list]) -> list[str]:
 
 def tiers_section(session) -> list[str]:
     rows = session.execute(
-        select(PollState.tier, func.count(), func.sum(case((Game.type == "game", 1), else_=0)))
-        .join(Game, Game.app_id == PollState.app_id)
-        .group_by(PollState.tier).order_by(PollState.tier)
+        select(PollState.tier, func.count()).group_by(PollState.tier).order_by(PollState.tier)
     ).all()
-    total = sum(n for _, n, _ in rows)
-    body = [[tier, f"{n:,}", f"{games or 0:,}"] for tier, n, games in rows]
-    body.append(["**total**", f"**{total:,}**", f"**{sum(g or 0 for *_, g in rows):,}**"])
-    return ["## Games tracked by tier", "",
-            *_table(["Tier", "Apps", "Of which type \"game\""], body), ""]
+    body = [[tier, f"{n:,}"] for tier, n in rows]
+    body.append(["**total**", f"**{sum(n for _, n in rows):,}**"])
+    return ["## Games tracked by tier", "", *_table(["Tier", "Apps"], body), ""]
 
 
 def hot_section(session, now: datetime) -> list[str]:

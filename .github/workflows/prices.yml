@@ -1,10 +1,12 @@
 name: Prices
 
 # Re-check due games and save price changes. GitHub often starts scheduled runs hours late
-# or skips them, so each run checks many games rather than relying on 8 runs a day.
+# or skips them, so each run checks many games and the schedule asks for a run every hour.
 on:
   schedule:
-    - cron: "23 */3 * * *"   # every 3 hours, off the top of the hour
+    # Hourly: GitHub skips many scheduled runs, so more attempts give more real runs. A run
+    # only checks games that are due, so extra runs are short once the backlog is cleared.
+    - cron: "23 * * * *"   # every hour, off the top of the hour
   workflow_dispatch:
     inputs:
       limit:
