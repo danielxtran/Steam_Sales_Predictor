@@ -10,18 +10,20 @@ Usage
   python -m collector.cli prices --limit 50       # same as python -m collector.jobs.prices
   python -m collector.cli itad --limit 100        # same as python -m collector.jobs.itad
   python -m collector.cli reviews --pages 2       # same as python -m collector.jobs.reviews
+  python -m collector.cli discount_events         # same as python -m collector.jobs.discount_events
 
 Each job takes its own options; see e.g. "python -m collector.cli prices --help".
 """
 import argparse
 
-from collector.jobs import catalog, itad, prices, reviews
+from collector.jobs import catalog, discount_events, itad, prices, reviews
 
 JOBS = {
     "catalog": (catalog.main, "add new games and update hot tiers (daily)"),
     "prices": (prices.main, "re-check due games and save price changes (every 3 hours)"),
     "itad": (itad.main, "backfill Steam-store price history from IsThereAnyDeal"),
     "reviews": (reviews.main, "fill in review counts from SteamSpy (daily)"),
+    "discount_events": (discount_events.main, "rebuild sale events from price_changes (nightly)"),
 }
 
 

@@ -31,3 +31,4 @@
 - Reviews job fetches 3 SteamSpy pages (about 2,400 games) instead of 15, with a 10-minute limit, because later pages fail every day on SteamSpy's side.
 - Added `scripts/seed_sale_calendar.py`, which fills `sale_calendar` with 20 seasonal sales (Autumn 2022 to Summer 2027) and 22 Next Fests / Steam Game Festivals (December 2019 to June 2027) from Valve posts; the catalog workflow re-runs it daily.
 - Sale calendar now includes 10 seasonal sales from Summer 2019 to Summer 2022 taken from press coverage (marked `press_` in the seed script), since no Valve post dates them.
+- Added the `discount_events` table (Alembic migration `65bb31d55070`), the `discount_events` job that rebuilds it from `price_changes`, and a nightly workflow.
