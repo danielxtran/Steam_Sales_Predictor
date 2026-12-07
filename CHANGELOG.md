@@ -35,3 +35,4 @@
 - Added the `health_report` job and a weekly workflow that writes `docs/health/latest.md` and opens or updates a pull request from the `health-report` branch.
 - Prices workflow is scheduled hourly instead of every 3 hours, and the health report drops its always-equal "type game" column.
 - Postgres now uses the pure-Python pg8000 driver (psycopg removed) with SSL and certificate checks; `DATABASE_URL` is required (no SQLite default); added `scripts/export_snapshot.py` (Parquet snapshots), the `ml` extra, a notebook rebuilt on snapshots and the new tables, and Phase 1 modeling rules in `CLAUDE.md`.
+- Sale calendar: added the Lunar New Year Sales 2019-2022 as seasonal (Valve's fourth major sale before Spring replaced it in 2023; there was no Spring Sale in 2021 or 2022). Added `scripts/replay_snapshot.py` and `ml/dataset.py`, the leak-free Phase 1 training dataset, with `docs/ml/dataset.md`.

@@ -56,8 +56,11 @@ These are settled. Do not change them without being asked; record any change in
   normal-tier games is only accurate to about 2 days, their check interval.
 - **Every prediction stores a probability or a range**, never a bare point.
 - **Respect the source rules.** Use ITAD rows only before a game's first Steam row (as
-  `discount_events` does). Treat `during_seasonal_sale` as unknown before mid-2019, where
-  `sale_calendar` has no coverage (it is NULL there; don't read NULL as "no").
+  `discount_events` does). Treat `during_seasonal_sale` as unknown before February 2019
+  (the calendar's first seasonal sale, Lunar New Year 2019); it is NULL there, so don't
+  read NULL as "no".
+- **Use the shared dataset.** Models train and test on `ml/dataset.py`'s examples
+  (`docs/ml/dataset.md`), and its "known leaks" list applies to every score.
 
 ## Working rules
 
@@ -95,8 +98,10 @@ These are settled. Do not change them without being asked; record any change in
 | `collector/db/models.py` | SQLAlchemy tables: `games`, `genres`, `game_genres`, `price_changes`, `poll_state`, `itad_games`, `sale_calendar`, `discount_events`; `UTCDateTime` type. Documented in `docs/data.md`. |
 | `alembic.ini`, `migrations/` | Alembic config and migrations. `env.py` reads `DATABASE_URL` from settings and refuses to run on an old-schema database. Create tables with `alembic upgrade head`. |
 | `scripts/migrate_sqlite.py` | One-off copy of an old-schema SQLite file (opened read-only) into the database at `DATABASE_URL`. |
-| `scripts/seed_sale_calendar.py` | Fills `sale_calendar` with Steam's seasonal sales and Next Fests (dates and sources listed in the script; Valve posts, press coverage before Autumn 2022); safe to re-run, run after each catalog job. |
+| `scripts/seed_sale_calendar.py` | Fills `sale_calendar` with Steam's seasonal sales (Lunar New Year until 2022, Spring from 2023) and Next Fests (dates and sources listed in the script; Valve posts, press coverage before Autumn 2022); safe to re-run, run after each catalog job. |
 | `scripts/export_snapshot.py` | Saves `games`, `price_changes`, `discount_events`, `sale_calendar`, `poll_state` from `DATABASE_URL` as Parquet in `data/snapshots/<date>/` (read in chunks, read-only). Phase 1 analysis reads these files. |
+| `scripts/replay_snapshot.py` | Re-runs the sale calendar seed and the `discount_events` job on a snapshot in a temporary SQLite file (never `DATABASE_URL`), saves `<snapshot>-replay/`, and counts events whose `during_seasonal_sale` changed. |
+| `ml/dataset.py` | Builds the leak-free Phase 1 training set from a snapshot: one row per (game, cutoff on the 1st/15th since 2019), features from before the cutoff, censored labels from after it; writes `data/datasets/<snapshot>/examples.parquet`. Documented in `docs/ml/dataset.md`. |
 | `scripts/appdetails_batch_experiment.py` | Calls Steam to test how many app IDs `appdetails` accepts per call (result: up to 200 with `filters=price_overview`). |
 | `collector/sources/steam.py` | Steam Store / Web API client: `get_app_list()`, `get_featured_app_ids()`, batched `get_prices()`, `get_app_details()`; a rate limiter (1 request / 1.5 s) and 429 back-off; `parse_game()`, `parse_price()`, `parse_release_date()`. Never logs query strings (API key). |
 | `collector/sources/itad.py` | ITAD API client: `lookup_game()` (Steam app ID → ITAD game) and `get_price_history()` (prices in cents). |
@@ -113,6 +118,7 @@ These are settled. Do not change them without being asked; record any change in
 | `docs/decisions.md` | Dated log of design decisions. |
 | `docs/health/latest.md` | Latest data health report, updated by the weekly health report pull request. |
 | `docs/data.md` | Every table and column, and where its data comes from. |
+| `docs/ml/dataset.md` | Every feature and label of the training dataset, the leak-free rule, and its known leaks. |
 
 ## Known gaps between current code and the rules above
 
@@ -121,8 +127,11 @@ for them, one at a time:
 
 - CI tests run on SQLite only; the Postgres path (pg8000, Neon) is exercised by the
   scheduled jobs, not by tests.
-- `sale_calendar` has no Spring Sale 2021 or 2022 and no Next Fest June 2022; the 2019 to
-  Summer 2022 seasonal sales come from press coverage, not Valve.
+- `sale_calendar` has no Next Fest June 2022, and the 2019 to Summer 2022 seasonal sales
+  except Lunar New Year 2020 come from press coverage, not Valve.
+- The Prices job writes no row and no error when Steam returns no price (e.g. a delisted
+  game), so "not sold any more" can't be told apart from "price unchanged". The dataset
+  works around it (see `docs/ml/dataset.md`, Censoring).
 - The first catalog run adds every Steam game (200k+) with only a name; at
   `--details-limit 150` per prices run (about 3 runs a day in practice) their full details
   take more than a year to fill in. Their prices are still checked meanwhile, and the most

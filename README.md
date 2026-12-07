@@ -100,6 +100,18 @@ It saves `games`, `price_changes`, `discount_events`, `sale_calendar`, and `poll
 reading in chunks of 50,000 rows, and prints the row counts. `notebooks/data_exploration.ipynb`
 loads the newest snapshot (set `SNAPSHOT_DIR` to pick another folder).
 
+## Training dataset
+
+```bash
+python -m ml.dataset     # newest snapshot -> data/datasets/<date>/examples.parquet
+```
+
+One row per game per cutoff (the 1st and 15th of each month since 2019), with features
+from before the cutoff and labels (next sale, its depth, a new deepest discount, first
+75% off) from after it. See `docs/ml/dataset.md` for every column and the known leaks.
+`python scripts/replay_snapshot.py data/snapshots/<date>` re-runs the sale calendar seed
+and the `discount_events` job on a snapshot locally, to preview a change before Neon.
+
 ## Running tests and lint
 
 ```bash
@@ -120,9 +132,11 @@ collector/
   jobs/           catalog, prices, itad, reviews, discount_events, and health_report jobs
   sources/        Steam, SteamSpy, and IsThereAnyDeal API clients
 migrations/       Alembic migrations
-scripts/          snapshot export, sale calendar seed, old database migration, appdetails experiment
+ml/               Phase 1: training dataset (dataset.py)
+scripts/          snapshot export and replay, sale calendar seed, old database migration, appdetails experiment
 tests/            pytest tests and fixtures
 notebooks/        exploratory analysis
 docs/data.md      tables, columns, and data sources
+docs/ml/          training dataset: features, labels, known leaks
 docs/decisions.md design decision log
 ```
