@@ -1,0 +1,65 @@
+name: Health report
+
+# Weekly data health report. Writes docs/health/latest.md and opens (or updates) a pull
+# request from the health-report branch instead of pushing to main. Needs repository
+# Settings > Actions > General > Workflow permissions: "Read and write permissions" and
+# "Allow GitHub Actions to create and approve pull requests".
+on:
+  schedule:
+    - cron: "41 13 * * 1"   # weekly, Mondays at 13:41 UTC (05:41 Pacific)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# Only reads the database, so it doesn't need to wait for the collection jobs.
+concurrency:
+  group: health-report
+  cancel-in-progress: false
+
+jobs:
+  health-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Check secrets
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::The DATABASE_URL repository secret is not set"
+            exit 1
+          fi
+
+      - name: Install
+        run: pip install .
+
+      - name: Migrate database
+        run: alembic upgrade head
+
+      - name: Write report
+        run: python -m collector.jobs.health_report
+
+      - name: Open or update the report pull request
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B health-report
+          git add docs/health/latest.md
+          git commit -m "Update data health report ($(date -u +%F))"
+          git push --force origin health-report
+          # One rolling pull request: later runs update the same branch.
+          if [ -z "$(gh pr list --head health-report --state open --json number --jq '.[].number')" ]; then
+            gh pr create --base main --head health-report \
+              --title "Weekly data health report" \
+              --body "Automated by the Health report workflow. Merge to keep the report in docs/health/latest.md; later weekly runs update this same pull request until it is merged."
+          fi
